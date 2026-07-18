@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Barrières à l'entrée & Monopoles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12213B;
+    --bg-deep: #0C1830;
+    --surface: #1D2E52;
+    --surface-2: #253A63;
+    --ink: #F1ECE0;
+    --ink-dim: #B9C2D6;
+    --gold: #E3B23C;
+    --gold-dim: #8A6E2A;
+    --green: #6FA98B;
+    --green-dim: #2E4A3C;
+    --red: #C1594A;
+    --red-dim: #4A2C27;
+    --line: rgba(241,236,224,0.14);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(227,178,60,0.08), transparent 60%),
+      radial-gradient(900px 500px at 110% 20%, rgba(111,169,139,0.08), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:48px 20px 80px;
+  }
+  .page{ width:100%; max-width:760px; }
+
+  /* ---- Header / signature graph ---- */
+  header{ margin-bottom:38px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px; height:1px;
+    background:var(--gold-dim);
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(28px,5vw,42px);
+    line-height:1.08;
+    margin:0 0 10px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{ font-style:italic; color:var(--gold); font-weight:500; }
+  .sub{
+    color:var(--ink-dim);
+    font-size:15px;
+    line-height:1.6;
+    max-width:56ch;
+  }
+
+  /* progress curve */
+  .curve-wrap{ margin-top:26px; position:relative; height:46px; }
+  .curve-wrap svg{ width:100%; height:100%; display:block; }
+  .curve-path{
+    fill:none; stroke:var(--surface-2); stroke-width:2;
+  }
+  .curve-path-fill{
+    fill:none; stroke:var(--gold); stroke-width:2.5;
+    stroke-dasharray: 1000; stroke-dashoffset:1000;
+    transition:stroke-dashoffset .6s cubic-bezier(.65,0,.35,1);
+  }
+  .curve-dot{
+    fill:var(--gold);
+    transition: cx .6s cubic-bezier(.65,0,.35,1), cy .6s cubic-bezier(.65,0,.35,1);
+  }
+  .qcount{
+    position:absolute; right:0; top:-4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px; color:var(--ink-dim);
+  }
+  .qcount b{ color:var(--gold); font-weight:500; }
+
+  /* ---- Card ---- */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:30px 30px 26px;
+    box-shadow:0 20px 50px -20px rgba(0,0,0,0.5);
+  }
+  .tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--gold);
+    background:rgba(227,178,60,0.1);
+    border:1px solid rgba(227,178,60,0.3);
+    padding:4px 10px;
+    border-radius:20px;
+    margin-bottom:16px;
+  }
+  .statement{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-style:italic;
+    font-size:19px;
+    line-height:1.5;
+    color:var(--ink);
+    margin:0 0 24px;
+  }
+  .hint{
+    font-size:13px;
+    color:var(--ink-dim);
+    margin:-14px 0 22px;
+  }
+
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .option{
+    display:flex; align-items:flex-start; gap:12px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:13px 16px;
+    cursor:pointer;
+    transition: border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .option:hover{ border-color:var(--gold-dim); }
+  .option.selected{
+    border-color:var(--gold);
+    background:rgba(227,178,60,0.08);
+  }
+  .box{
+    flex:0 0 18px; width:18px; height:18px; margin-top:2px;
+    border:1.5px solid var(--ink-dim);
+    border-radius:5px;
+    position:relative;
+  }
+  .option.selected .box{ border-color:var(--gold); background:var(--gold); }
+  .option.selected .box::after{
+    content:"";
+    position:absolute; left:5px; top:1px;
+    width:5px; height:9px;
+    border:solid var(--bg-deep);
+    border-width:0 2px 2px 0;
+    transform:rotate(40deg);
+  }
+  .opt-text{ font-size:15px; line-height:1.45; color:var(--ink); }
+
+  /* answered state */
+  .option.correct{ border-color:var(--green); background:rgba(111,169,139,0.1); }
+  .option.correct .box{ border-color:var(--green); background:var(--green); }
+  .option.wrong{ border-color:var(--red); background:rgba(193,89,74,0.1); }
+  .option.wrong .box{ border-color:var(--red); background:var(--red); }
+  .option.missed{ border-color:var(--green); background:transparent; }
+  .option.disabled{ cursor:default; }
+
+  .explain{
+    margin-top:20px;
+    padding:16px 18px;
+    border-radius:10px;
+    background:var(--bg-deep);
+    border:1px solid var(--line);
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink-dim);
+    display:none;
+  }
+  .explain.show{ display:block; }
+  .explain b{ color:var(--ink); font-weight:600; }
+
+  .controls{
+    margin-top:26px;
+    display:flex; justify-content:space-between; align-items:center;
+    gap:12px;
+  }
+  .btn{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border:none;
+    padding:12px 22px;
+    border-radius:9px;
+    cursor:pointer;
+    transition: transform .1s ease, opacity .15s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-primary{ background:var(--gold); color:var(--bg-deep); }
+  .btn-primary:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn-ghost{
+    background:transparent; color:var(--ink-dim);
+    border:1px solid var(--line);
+  }
+
+  /* ---- Result ---- */
+  .result{ display:none; text-align:center; padding:10px 4px 4px; }
+  .result.show{ display:block; }
+  .result-score{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:64px;
+    color:var(--gold);
+    line-height:1;
+    margin-bottom:6px;
+  }
+  .result-score span{ font-size:28px; color:var(--ink-dim); font-weight:400; }
+  .result-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-dim); margin-bottom:28px;
+  }
+  .recap{ text-align:left; display:flex; flex-direction:column; gap:10px; margin-bottom:28px;}
+  .recap-item{
+    display:flex; align-items:center; gap:12px;
+    padding:11px 14px; background:var(--surface-2);
+    border-radius:9px; border:1px solid var(--line);
+    font-size:14px; color:var(--ink-dim);
+  }
+  .recap-item b{ color:var(--ink); }
+  .recap-dot{ flex:0 0 8px; width:8px; height:8px; border-radius:50%; }
+  .recap-dot.ok{ background:var(--green); }
+  .recap-dot.ko{ background:var(--red); }
+
+  footer{
+    text-align:center; margin-top:34px;
+    font-size:12px; color:var(--ink-dim); opacity:.6;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+  @media (max-width:520px){
+    .card{ padding:22px 18px 20px; }
+    .result-score{ font-size:48px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="eyebrow">Microéconomie · Structures de marché</div>
+    <h1>Barrières à l'entrée <em>&</em> Monopoles</h1>
+    <p class="sub">Six situations, six qualifications à retrouver. Certaines réponses acceptent plusieurs types à la fois — cochez tout ce qui s'applique.</p>
+
+    <div class="curve-wrap">
+      <svg viewBox="0 0 700 46" preserveAspectRatio="none">
+        <path class="curve-path" d="M10,40 C 150,40 200,6 350,6 S 550,40 690,40" />
+        <path class="curve-path-fill" id="curveFill" d="M10,40 C 150,40 200,6 350,6 S 550,40 690,40" />
+        <circle class="curve-dot" id="curveDot" cx="10" cy="40" r="5"></circle>
+      </svg>
+      <div class="qcount"><b id="qNow">1</b> / <span id="qTotal">6</span></div>
+    </div>
+  </header>
+
+  <div class="card" id="quizCard">
+    <span class="tag" id="tag">Barrières à l'entrée</span>
+    <p class="statement" id="statement"></p>
+    <p class="hint" id="hint"></p>
+
+    <div class="options" id="options"></div>
+
+    <div class="explain" id="explain"></div>
+
+    <div class="controls">
+      <button class="btn btn-ghost" id="skipBtn">Passer</button>
+      <button class="btn btn-primary" id="nextBtn" disabled>Valider</button>
+    </div>
+  </div>
+
+  <div class="card result" id="resultCard">
+    <div class="result-score" id="scoreDisplay">0<span>/6</span></div>
+    <div class="result-label" id="scoreLabel">Résultat</div>
+    <div class="recap" id="recap"></div>
+    <button class="btn btn-primary" id="restartBtn">Recommencer</button>
+  </div>
+
+  <footer>Quiz basé sur des cas réels — notariat, remontées mécaniques, brevets Nestlé, Google, Enedis, Airbnb.</footer>
+</div>
+
+<script>
+const questions = [
+  {
+    tag: "Barrières à l'entrée",
+    statement: "En France, l'ouverture d'un cabinet de notaire est soumise à la délivrance d'une autorisation de l'État pour certaines parties du territoire.",
+    hint: "Une seule réponse attendue.",
+    options: [
+      { text: "Barrière légale / institutionnelle", correct: true },
+      { text: "Barrière naturelle", correct: false },
+      { text: "Barrière stratégique", correct: false },
+    ],
+    explain: "<b>Barrière légale.</b> L'accès à la profession dépend d'une autorisation administrative (numerus clausus territorial) : sans elle, l'entrée sur le marché est juridiquement impossible."
+  },
+  {
+    tag: "Barrières à l'entrée",
+    statement: "La société SCV Domaine Skiable gère les remontées mécaniques de la station de Serre-Chevalier.",
+    hint: "Deux réponses attendues.",
+    options: [
+      { text: "Barrière naturelle", correct: true },
+      { text: "Barrière légale / institutionnelle", correct: true },
+      { text: "Barrière stratégique", correct: false },
+    ],
+    explain: "<b>Barrière naturelle</b> : l'exploitation suppose de disposer du relief et de l'espace montagnard, une ressource géographique rare et non duplicable. <b>Barrière légale</b> : l'exploitation se fait via une concession / délégation de service public accordée par la commune."
+  },
+  {
+    tag: "Barrières à l'entrée",
+    statement: "Depuis la fin des années 1990, Nestlé a déposé 1 700 brevets pour protéger pendant 20 ans le concept de sa machine à café et de ses capsules.",
+    hint: "Une seule réponse attendue.",
+    options: [
+      { text: "Barrière légale / institutionnelle (propriété intellectuelle)", correct: true },
+      { text: "Barrière naturelle", correct: false },
+      { text: "Barrière stratégique", correct: false },
+    ],
+    explain: "<b>Barrière légale.</b> Le brevet est un droit exclusif accordé par l'État qui interdit à un concurrent de reproduire l'invention pendant 20 ans — une protection juridique de l'innovation."
+  },
+  {
+    tag: "Types de monopoles",
+    statement: "En janvier 2022, 92 % des recherches sont effectuées avec le moteur de recherche Google.",
+    hint: "Une seule réponse attendue.",
+    options: [
+      { text: "Monopole de fait (effets de réseau)", correct: true },
+      { text: "Monopole légal", correct: false },
+      { text: "Monopole naturel", correct: false },
+    ],
+    explain: "<b>Monopole de fait.</b> Aucune exclusivité légale : la position dominante vient de la concurrence et des effets de réseau (plus d'utilisateurs → algorithme plus performant → plus d'utilisateurs)."
+  },
+  {
+    tag: "Types de monopoles",
+    statement: "Enedis (filiale d'EDF) est la seule et unique entreprise chargée de la distribution de l'électricité en France.",
+    hint: "Deux réponses attendues.",
+    options: [
+      { text: "Monopole naturel", correct: true },
+      { text: "Monopole légal", correct: true },
+      { text: "Monopole de fait (effets de réseau)", correct: false },
+    ],
+    explain: "<b>Monopole naturel</b> : dupliquer le réseau de distribution serait extrêmement coûteux, un seul opérateur est plus efficient. <b>Monopole légal</b> : Enedis dispose en plus d'une exclusivité accordée par l'État, ce n'est donc pas qu'une situation de fait."
+  },
+  {
+    tag: "Types de monopoles",
+    statement: "Aujourd'hui, en France, Airbnb domine le marché de la location de vacances.",
+    hint: "Une seule réponse attendue.",
+    options: [
+      { text: "Monopole de fait (effets de réseau)", correct: true },
+      { text: "Monopole légal", correct: false },
+      { text: "Monopole naturel", correct: false },
+    ],
+    explain: "<b>Monopole de fait.</b> Comme Google, pas d'exclusivité légale : la domination résulte des effets de réseau propres aux plateformes (plus d'hôtes → plus de voyageurs → plus d'hôtes)."
+  }
+];
+
+let current = 0;
+let answered = false;
+let selected = new Set();
+const scores = [];
+
+const els = {
+  tag: document.getElementById('tag'),
+  statement: document.getElementById('statement'),
+  hint: document.getElementById('hint'),
+  options: document.getElementById('options'),
+  explain: document.getElementById('explain'),
+  nextBtn: document.getElementById('nextBtn'),
+  skipBtn: document.getElementById('skipBtn'),
+  qNow: document.getElementById('qNow'),
+  qTotal: document.getElementById('qTotal'),
+  curveFill: document.getElementById('curveFill'),
+  curveDot: document.getElementById('curveDot'),
+  quizCard: document.getElementById('quizCard'),
+  resultCard: document.getElementById('resultCard'),
+  scoreDisplay: document.getElementById('scoreDisplay'),
+  scoreLabel: document.getElementById('scoreLabel'),
+  recap: document.getElementById('recap'),
+  restartBtn: document.getElementById('restartBtn'),
+};
+
+els.qTotal.textContent = questions.length;
+
+// curve path total length approximation for progress
+const pathLen = 900;
+
+function updateCurve(){
+  const frac = current / questions.length;
+  els.curveFill.style.strokeDashoffset = pathLen - (pathLen * frac);
+  // move dot roughly along the path bounding box
+  const x = 10 + frac * 680;
+  const y = 40 - Math.sin(frac * Math.PI) * 34;
+  els.curveDot.setAttribute('cx', x);
+  els.curveDot.setAttribute('cy', y);
+}
+
+function renderQuestion(){
+  answered = false;
+  selected = new Set();
+  const q = questions[current];
+  els.tag.textContent = q.tag;
+  els.statement.textContent = q.statement;
+  els.hint.textContent = q.hint;
+  els.qNow.textContent = current + 1;
+  els.explain.classList.remove('show');
+  els.explain.innerHTML = "";
+  els.nextBtn.textContent = "Valider";
+  els.nextBtn.disabled = true;
+  els.skipBtn.style.display = "inline-block";
+  updateCurve();
+
+  els.options.innerHTML = "";
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="box"></div><div class="opt-text">${opt.text}</div>`;
+    div.addEventListener('click', () => toggleOption(i, div));
+    els.options.appendChild(div);
+  });
+}
+
+function toggleOption(i, div){
+  if (answered) return;
+  if (selected.has(i)){
+    selected.delete(i);
+    div.classList.remove('selected');
+  } else {
+    selected.add(i);
+    div.classList.add('selected');
+  }
+  els.nextBtn.disabled = selected.size === 0;
+}
+
+function validate(){
+  const q = questions[current];
+  const optionDivs = Array.from(els.options.children);
+  let allCorrect = true;
+
+  optionDivs.forEach((div, i) => {
+    div.classList.add('disabled');
+    const isCorrect = q.options[i].correct;
+    const isSelected = selected.has(i);
+    if (isSelected && isCorrect) div.classList.add('correct');
+    else if (isSelected && !isCorrect) { div.classList.add('wrong'); allCorrect = false; }
+    else if (!isSelected && isCorrect) { div.classList.add('missed'); allCorrect = false; }
+  });
+
+  scores.push(allCorrect);
+  els.explain.innerHTML = q.explain;
+  els.explain.classList.add('show');
+  els.nextBtn.textContent = current === questions.length - 1 ? "Voir le résultat" : "Question suivante";
+  els.nextBtn.disabled = false;
+  els.skipBtn.style.display = "none";
+  answered = true;
+}
+
+function next(){
+  if (!answered){
+    validate();
+    return;
+  }
+  current++;
+  if (current >= questions.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function skip(){
+  scores.push(false);
+  current++;
+  if (current >= questions.length){
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult(){
+  updateCurve();
+  els.quizCard.style.display = "none";
+  els.resultCard.classList.add('show');
+  const score = scores.filter(Boolean).length;
+  els.scoreDisplay.innerHTML = `${score}<span>/${questions.length}</span>`;
+  let label = "À revoir";
+  if (score === questions.length) label = "Sans faute — maîtrise parfaite";
+  else if (score >= questions.length - 1) label = "Excellent niveau";
+  else if (score >= questions.length / 2) label = "Bonne base, quelques révisions";
+  els.scoreLabel.textContent = label;
+
+  els.recap.innerHTML = "";
+  questions.forEach((q, i) => {
+    const ok = scores[i];
+    const item = document.createElement('div');
+    item.className = 'recap-item';
+    item.innerHTML = `<div class="recap-dot ${ok ? 'ok' : 'ko'}"></div><div><b>Q${i+1}.</b> ${q.tag} — ${ok ? 'correct' : 'à revoir'}</div>`;
+    els.recap.appendChild(item);
+  });
+}
+
+function restart(){
+  current = 0;
+  scores.length = 0;
+  els.resultCard.classList.remove('show');
+  els.quizCard.style.display = "block";
+  renderQuestion();
+}
+
+els.nextBtn.addEventListener('click', next);
+els.skipBtn.addEventListener('click', skip);
+els.restartBtn.addEventListener('click', restart);
+
+renderQuestion();
+</script>
+</body>
+</html>
